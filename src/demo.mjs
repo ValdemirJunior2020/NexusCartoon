@@ -1,0 +1,2 @@
+import {generate} from './pipeline.mjs';
+await generate([{speaker:'Milo',text:'Hello Luna! Shall we help our friends today?',action:'wave'},{speaker:'Luna',text:'Yes! Every little act of kindness makes our world brighter!',action:'talk'}]).then(console.log).catch(e=>{console.error(e);process.exitCode=1});
