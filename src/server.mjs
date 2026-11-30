@@ -1,3 +1,4 @@
+import {storybookFrame} from './storybook-animation.mjs';
 import {episodeLines} from './episode-one.mjs';
 import http from 'node:http';
 import {readFile,stat} from 'node:fs/promises';
@@ -16,6 +17,7 @@ http.createServer(async(req,res)=>{
 try{
 const path=new URL(req.url,'http://localhost').pathname;
 if(req.method==='GET'&&path==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(await readFile(new URL('../public/index.html',import.meta.url)))}
+if(req.method==='GET'&&path==='/api/preview'){const scene=Number(new URL(req.url,'http://localhost').searchParams.get('scene')||0);const loc=['station','forest','gate','garden'][Math.max(0,Math.min(3,Number.isFinite(scene)?Math.floor(scene):0))];res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'no-store'});return res.end(storybookFrame(5,[{location:loc,speaker:'Pip',start:0,duration:10,action:'wave',cues:[]}]))}
 if(req.method==='GET'&&path==='/api/status')return json(res,200,job);
 if(req.method==='GET'&&path==='/api/diagnostics'){const [ollama,ffmpeg,ffprobe,rhubarb]=await Promise.all([models().catch(e=>diagnose(e)),check(process.env.FFMPEG_PATH||'ffmpeg',['-version']),check(process.env.FFPROBE_PATH||'ffprobe',['-version']),check(process.env.RHUBARB_PATH||'rhubarb',['--version'])]);return json(res,200,{ollama,ffmpeg,ffprobe,rhubarb})}
 if(req.method==='POST'&&path==='/api/cancel'){controller?.abort();return json(res,200,{requested:true})}
@@ -24,8 +26,8 @@ if(req.method==='POST'&&path==='/api/generate'){
  let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>20000)return json(res,413,{error:'Input too large'})}
  const body=JSON.parse(raw);if(!body.demo&&!body.episode&&(typeof body.story!=='string'||!body.story.trim()))return json(res,400,{error:'Enter a story'});
  const id=randomUUID();controller=new AbortController();job={id,state:'running',stage:'planning',startedAt:Date.now()};json(res,202,job);
- try{const lines=body.episode===1?episodeLines():body.demo?[{speaker:'Milo',text:'Hello Luna! Shall we help our friends today?',action:'wave'},{speaker:'Luna',text:'Yes! Every little act of kindness makes our world brighter!',action:'talk'}]:(await planStory(body.story)).scenes.flatMap(s=>s.dialogue);
- controller.signal.throwIfAborted();const result=await generate(lines,{directory:resolve('data',id),signal:controller.signal,episode:body.episode===1,target:body.episode===1?300:15,onProgress:p=>Object.assign(job,p)});Object.assign(job,{state:'complete',duration:result.duration,video:'/api/video'});
+ try{const lines=body.episode===1?(body.preview?episodeLines().slice(0,2):episodeLines()):body.demo?[{speaker:'Milo',text:'Hello Luna! Shall we help our friends today?',action:'wave'},{speaker:'Luna',text:'Yes! Every little act of kindness makes our world brighter!',action:'talk'}]:(await planStory(body.story)).scenes.flatMap(s=>s.dialogue);
+ controller.signal.throwIfAborted();const result=await generate(lines,{directory:resolve('data',id),signal:controller.signal,episode:body.episode===1,target:body.episode===1&&!body.preview?300:15,onProgress:p=>Object.assign(job,p)});Object.assign(job,{state:'complete',duration:result.duration,video:'/api/video'});
  }catch(e){Object.assign(job,{state:controller.signal.aborted?'cancelled':'error',diagnosis:diagnose(e)})}return;
 }
 if(req.method==='GET'&&path==='/api/video'&&job?.state==='complete'){const file=resolve('data',job.id,'cartoon.mp4');const size=(await stat(file)).size;res.writeHead(200,{'Content-Type':'video/mp4','Content-Length':size});return createReadStream(file).pipe(res)}
