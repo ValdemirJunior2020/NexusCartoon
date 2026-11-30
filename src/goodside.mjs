@@ -1,5 +1,5 @@
 import {mouthAt} from './animation.mjs';
-export const commercialLines=()=>[{speaker:'GoodSide',text:"Even on the hardest days, there is still good in the world. Let me help you find it.",action:'talk'}];
+export const commercialLines=()=>[{speaker:'GoodSide',text:"Even on hard days... there is still good in the world.",action:'talk'}];
 export function commercialFrame(t,tracks=[],reference=''){
  const light=Math.max(0,Math.min(1,(t-4)/3));const end=t>=12;const active=tracks.find(l=>t>=l.start&&t<l.start+l.duration);const m=mouthAt(active?.cues||[],t-(active?.start||0));const h={A:1,B:5,C:10,D:17,E:12,F:8,G:4,H:14,X:2}[m]||2;
  const x=t<4?950: t<6?950-(t-4)*240:470;const y=300+Math.sin(t*4)*5;
