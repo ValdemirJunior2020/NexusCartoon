@@ -1,6 +1,7 @@
 import { mkdirSync, appendFileSync } from 'node:fs';
 import { join } from 'node:path';
 const rules = [
+ [/no decoder found for: svg|could not find codec parameters.*svg/i,'SVG_DECODER','Use the PNG rasterization pipeline. Update the repository and run npm install.'],
  [/ECONNREFUSED|fetch failed/i,'CONNECTION','Check whether the local dependency is running and its configured port.'],
  [/ENOENT|not recognized/i,'DEPENDENCY','Check executable installation and PATH.'],
  [/EADDRINUSE/i,'PORT_CONFLICT','Choose a free port or identify the existing listener.'],
