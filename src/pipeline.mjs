@@ -1,3 +1,4 @@
+import {Resvg} from '@resvg/resvg-js';
 import {spawn} from 'node:child_process';
 import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
@@ -21,8 +22,8 @@ export async function generate(lines,{directory='data/demo',signal,onProgress=()
  tracks.push({...line,start:cursor,duration,cues,wav});cursor+=duration+.5;
  }
  const seconds=Math.max(15,cursor+.5),fps=24,total=Math.ceil(seconds*fps);const frames=join(dir,'frames');await mkdir(frames,{recursive:true});
- for(let i=0;i<total;i++){signal?.throwIfAborted();await writeFile(join(frames,String(i).padStart(6,'0')+'.svg'),frame(i/fps,tracks));if(i%24===0)report('frames',i,total)}
- const args=['-y','-framerate',String(fps),'-start_number','0','-i',join(frames,'%06d.svg')];for(const t of tracks)args.push('-i',t.wav);
+ for(let i=0;i<total;i++){signal?.throwIfAborted();await writeFile(join(frames,String(i).padStart(6,'0')+'.png'),new Resvg(frame(i/fps,tracks)).render().asPng());if(i%24===0)report('frames',i,total)}
+ const args=['-y','-framerate',String(fps),'-start_number','0','-i',join(frames,'%06d.png')];for(const t of tracks)args.push('-i',t.wav);
  const filters=tracks.map((t,i)=>'['+(i+1)+':a]adelay='+Math.round(t.start*1000)+':all=1[a'+i+']').join(';')+';'+tracks.map((_,i)=>'[a'+i+']').join('')+'amix=inputs='+tracks.length+':normalize=0,apad[a]';
  const output=join(dir,'cartoon.mp4');report('render',0,1);await run(ffmpeg,[...args,'-filter_complex',filters,'-map','0:v','-map','[a]','-frames:v',String(total),'-t',String(total/fps),'-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',output],{timeout:900000,signal});
  const result=JSON.parse(await cmd(probe,['-v','error','-show_streams','-show_format','-of','json',output]));if(!result.streams.some(s=>s.codec_type==='audio')||!result.streams.some(s=>s.codec_type==='video'&&s.width===854&&s.height===480))throw Error('Output validation failed');await writeFile(join(dir,'timeline.json'),JSON.stringify(tracks,null,2));report('complete',1,1);return {output,duration:Number(result.format.duration)};
