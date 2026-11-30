@@ -2,3 +2,5 @@ data/
 logs/
 node_modules/
 .env
+
+tools/
