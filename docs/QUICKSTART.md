@@ -1,9 +1,10 @@
 # Phase 1 local setup
-Requires Node.js 22+, Windows PowerShell 5.1 with two English SAPI voices, FFmpeg/FFprobe with SVG decoding (librsvg) and libx264, Rhubarb Lip Sync CLI on PATH (or RHUBARB_PATH), and optionally Ollama with an installed model for story planning.
+Requires Node.js 22+, Windows PowerShell 5.1 with two English SAPI voices, FFmpeg/FFprobe with PNG decoding and libx264, Rhubarb Lip Sync CLI on PATH (or RHUBARB_PATH), and optionally Ollama with an installed model for story planning.
 Official dependency sources: https://nodejs.org/ ; https://ffmpeg.org/download.html ; https://github.com/DanielSWolf/rhubarb-lip-sync/releases ; https://ollama.com/
 From repository root run:
 ```powershell
 powershell -NoProfile -File scripts/check.ps1
+npm install
 npm test
 npm start
 ```
